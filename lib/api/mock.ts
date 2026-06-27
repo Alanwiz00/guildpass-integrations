@@ -34,6 +34,7 @@ import {
   Role,
   Session,
   SiweAuthSession,
+  WalletVerification,
   WebhookEventLog,
 } from './types'
 import { ApiError } from './errors'
@@ -55,6 +56,7 @@ let resources: Resource[] = [
   { id: 'alpha', title: 'Alpha Docs', description: 'Internal docs', minTier: 'standard' },
   { id: 'pro-reports', title: 'Pro Reports', description: 'Advanced insight', minTier: 'pro' },
   { id: 'mem-updates', title: 'Member Updates', description: 'Community updates', minTier: 'free' },
+  { id: 'demo-event', title: 'Demo Event', description: 'Live demo community event', minTier: 'free' },
 ]
 
 let policies: AccessPolicy[] = [
@@ -259,5 +261,4 @@ export class MockAccessApi implements AccessApi {
       checkedAt: new Date().toISOString(),
     }
   }
-}
 }

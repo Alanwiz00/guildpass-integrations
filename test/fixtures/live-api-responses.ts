@@ -66,6 +66,12 @@ export const resources = [
     description: 'Community updates',
     min_tier: 'free',
   },
+  {
+    id: 'demo-event',
+    title: 'Demo Event',
+    description: 'Live demo community event',
+    min_tier: 'free',
+  },
 ]
 
 export const policies = [

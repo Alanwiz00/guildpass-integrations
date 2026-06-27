@@ -1,12 +1,19 @@
 'use client'
 import { useAccount } from 'wagmi'
 import { useQuery } from '@tanstack/react-query'
-import { getApi, type Membership, type Session, type WalletVerification } from '@/lib/api'
+import { getApi, type Membership, type Resource, type Session, type WalletVerification } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import Link from 'next/link'
 import { buttonVariants } from '@/components/ui/button'
 import { LoadingState, ErrorState, EmptyState, DeniedState, safeErrorMessage } from '@/components/ui/api-states'
+import { config } from '@/lib/config'
+
+/** Maps known resource IDs to their frontend routes. Resources not listed here have no page yet. */
+const RESOURCE_ROUTES: Record<string, string> = {
+  alpha: '/resources/alpha',
+  'demo-event': '/events/demo',
+}
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -16,6 +23,25 @@ function Section({ title, children }: { title: string; children: React.ReactNode
       </CardHeader>
       <CardContent>{children}</CardContent>
     </Card>
+  )
+}
+
+function ResourceLink({ resource }: { resource: Resource }) {
+  const route = RESOURCE_ROUTES[resource.id]
+  if (!route) {
+    return (
+      <span
+        className={buttonVariants({ variant: 'outline' }) + ' opacity-50 cursor-not-allowed'}
+        title="This resource does not have a page yet"
+      >
+        {resource.title}
+      </span>
+    )
+  }
+  return (
+    <Link href={route} className={buttonVariants({ variant: 'outline' })}>
+      {resource.title}
+    </Link>
   )
 }
 
@@ -39,6 +65,18 @@ export default function DashboardPage() {
     queryFn: () => getApi(address).verifyWallet(address as string),
     enabled: !!address,
     retry: 1,
+  })
+
+  const {
+    data: resources,
+    isLoading: isResourcesLoading,
+    isError: isResourcesError,
+    error: resourcesError,
+    refetch: refetchResources,
+  } = useQuery<Resource[]>({
+    queryKey: ['resources'],
+    queryFn: () => getApi(address).listResources(),
+    enabled: config.features.resources,
   })
 
   const membership: Membership | undefined = session?.membership
@@ -140,13 +178,34 @@ export default function DashboardPage() {
         </Section>
 
         <Section title="Gated Resources">
-          <div className="space-y-2">
-            <div className="text-sm">Explore resources based on your tier.</div>
-            <div className="flex items-center gap-2">
-              <Link href="/resources/alpha" className={buttonVariants()}>Alpha Docs</Link>
-              <Link href="/events/demo" className={buttonVariants({ variant: 'outline' })}>Demo Event</Link>
+          {!config.features.resources ? (
+            <DeniedState
+              title="Resources disabled"
+              message="Resource access is not enabled in this environment."
+            />
+          ) : isResourcesLoading ? (
+            <LoadingState />
+          ) : isResourcesError ? (
+            <ErrorState
+              title="Failed to load resources"
+              message={safeErrorMessage(resourcesError)}
+              onRetry={() => refetchResources()}
+            />
+          ) : !resources || resources.length === 0 ? (
+            <EmptyState
+              title="No resources available"
+              message="There are no resources configured for this community yet."
+            />
+          ) : (
+            <div className="space-y-2">
+              <div className="text-sm">Explore resources based on your tier.</div>
+              <div className="flex flex-wrap items-center gap-2">
+                {resources.map((r) => (
+                  <ResourceLink key={r.id} resource={r} />
+                ))}
+              </div>
             </div>
-          </div>
+          )}
         </Section>
       </div>
     </div>
